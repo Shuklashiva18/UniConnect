@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { dbService } from "@/lib/db";
 import { hashPassword, signToken } from "@/lib/auth";
 
 export async function POST(request: Request) {
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     }
 
     // Check if user already exists
-    const existingUser = db.getUserByEmail(email);
+    const existingUser = await dbService.getUserByEmail(email);
     if (existingUser) {
       return NextResponse.json(
         { error: "A user with this email already exists" },
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
     const randomId = Math.floor(Math.random() * 100);
     const avatarUrl = `https://images.unsplash.com/photo-${1500000000000 + randomId}?w=150&auto=format&fit=crop&q=80`;
 
-    const user = db.createUser({
+    const user = await dbService.createUser({
       name,
       email,
       passwordHash,

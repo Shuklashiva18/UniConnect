@@ -1,11 +1,13 @@
-/**
- * UniConnect Database Access layer
- * 
- * Production Note:
- * For a real production app, you would integrate a PostgreSQL client like Prisma or Knex.
- * To make this repository immediately functional and beginner-friendly, we provide a robust,
- * in-memory mock database that conforms to standard user and post models, alongside PostgreSQL integration guidelines.
- */
+import { PrismaClient } from "@prisma/client";
+import fs from "fs";
+import path from "path";
+
+// Initialize PrismaClient with global caching to prevent multiple connections in hot-reloading dev environments
+const globalForPrisma = global as unknown as { prisma?: PrismaClient };
+export const prisma = globalForPrisma.prisma || new PrismaClient();
+if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+
+const FALLBACK_FILE_PATH = path.join(process.cwd(), "db-fallback.json");
 
 export interface User {
   id: string;
@@ -31,19 +33,57 @@ export interface Post {
   createdAt: Date;
 }
 
-// In-Memory Database store for development fallback
-class MockDatabase {
-  users: Map<string, User> = new Map();
-  posts: Post[] = [];
+/**
+ * Robust JSON-file based fallback storage engine to ensure persistence
+ * across local developer environments where PostgreSQL is not yet configured.
+ */
+class FallbackDbStore {
+  private data: { users: User[]; posts: Post[] } = { users: [], posts: [] };
 
   constructor() {
-    // Seed some initial data for visual excellence
-    const seedUsers = [
+    this.load();
+    if (this.data.users.length === 0) {
+      this.seed();
+    }
+  }
+
+  private load() {
+    try {
+      if (fs.existsSync(FALLBACK_FILE_PATH)) {
+        const fileContent = fs.readFileSync(FALLBACK_FILE_PATH, "utf8");
+        const parsed = JSON.parse(fileContent);
+        this.data = {
+          users: (parsed.users || []).map((u: any) => ({
+            ...u,
+            createdAt: new Date(u.createdAt)
+          })),
+          posts: (parsed.posts || []).map((p: any) => ({
+            ...p,
+            createdAt: new Date(p.createdAt)
+          })),
+        };
+      }
+    } catch (e) {
+      console.error("[UniConnect Local DB]: Failed to load database file, using empty memory store.", e);
+    }
+  }
+
+  private save() {
+    try {
+      fs.writeFileSync(FALLBACK_FILE_PATH, JSON.stringify(this.data, null, 2), "utf8");
+    } catch (e) {
+      console.error("[UniConnect Local DB]: Failed to write database file to storage.", e);
+    }
+  }
+
+  private seed() {
+    console.log("[UniConnect Local DB]: Seeding initial student data for fallback store...");
+    const seedUsers: User[] = [
       {
         id: "u-1",
         name: "Alex Rivera",
         email: "alex@university.edu",
-        passwordHash: "mockpassword",
+        passwordHash: "mockpassword", // Backwards compatibility enabled
         college: "Tech University",
         major: "Computer Science",
         bio: "AI enthusiast and web developer. Looking for study partners for Algorithms next semester!",
@@ -63,9 +103,7 @@ class MockDatabase {
       },
     ];
 
-    seedUsers.forEach(u => this.users.set(u.email, u));
-
-    this.posts = [
+    const seedPosts: Post[] = [
       {
         id: "p-1",
         userId: "u-2",
@@ -89,40 +127,36 @@ class MockDatabase {
         createdAt: new Date(Date.now() - 3600000 * 5), // 5 hours ago
       },
     ];
+
+    this.data = { users: seedUsers, posts: seedPosts };
+    this.save();
   }
 
   getUserByEmail(email: string): User | undefined {
-    return this.users.get(email.toLowerCase().trim());
+    return this.data.users.find((u) => u.email.toLowerCase() === email.toLowerCase().trim());
   }
 
   createUser(user: Omit<User, "id" | "createdAt">): User {
     const newUser: User = {
       ...user,
-      id: `u-${Math.random().toString(36).substr(2, 9)}`,
+      id: `u-${Math.random().toString(36).substring(2, 11)}`,
       createdAt: new Date(),
     };
-    this.users.set(newUser.email.toLowerCase().trim(), newUser);
+    this.data.users.push(newUser);
+    this.save();
     return newUser;
   }
 
   getPosts(): Post[] {
-    return [...this.posts].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    return [...this.data.posts].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
 
   createPost(userId: string, content: string): Post | null {
-    // Find the user to append profile info to post
-    let user: User | undefined;
-    for (const u of this.users.values()) {
-      if (u.id === userId) {
-        user = u;
-        break;
-      }
-    }
-
+    const user = this.data.users.find((u) => u.id === userId);
     if (!user) return null;
 
     const newPost: Post = {
-      id: `p-${Math.random().toString(36).substr(2, 9)}`,
+      id: `p-${Math.random().toString(36).substring(2, 11)}`,
       userId,
       userName: user.name,
       userAvatar: user.avatarUrl,
@@ -133,31 +167,149 @@ class MockDatabase {
       createdAt: new Date(),
     };
 
-    this.posts.unshift(newPost);
+    this.data.posts.unshift(newPost);
+    this.save();
     return newPost;
   }
 }
 
-// Global caching for development to avoid refreshing the store on hot reloads
-const globalForDb = global as unknown as { db: MockDatabase };
-export const db = globalForDb.db || new MockDatabase();
-if (process.env.NODE_ENV !== "production") globalForDb.db = db;
+const fallbackDb = new FallbackDbStore();
 
 /**
- * --- HOW TO CONNECT POSTGRESQL (PRISMA) ---
- * 
- * 1. Install Prisma packages:
- *    npm install @prisma/client
- *    npm install -D prisma
- * 
- * 2. Setup schema file (prisma/schema.prisma) and run migrations:
- *    npx prisma db push
- * 
- * 3. Replace this file's export with PrismaClient:
- * 
- *    import { PrismaClient } from '@prisma/client';
- * 
- *    const globalForPrisma = global as unknown { prisma: PrismaClient };
- *    export const prisma = globalForPrisma.prisma || new PrismaClient();
- *    if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
+ * dbService acts as the abstraction layer for database activities.
+ * It will try querying the PostgreSQL server using Prisma Client.
+ * If the connection fails, it catches the error, outputs a warn message, and falls back to fallbackDb.
  */
+export const dbService = {
+  async getUserByEmail(email: string): Promise<User | null> {
+    try {
+      const user = await prisma.user.findUnique({
+        where: { email: email.toLowerCase().trim() },
+        include: { profile: true },
+      });
+
+      if (!user) return null;
+
+      return {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        passwordHash: user.passwordHash,
+        avatarUrl: user.avatarUrl || undefined,
+        college: user.profile?.college || undefined,
+        major: user.profile?.major || undefined,
+        bio: user.profile?.bio || undefined,
+        createdAt: user.createdAt,
+      };
+    } catch (error) {
+      console.warn(
+        "[UniConnect DB Warning]: PostgreSQL connection query failed in getUserByEmail. Checking local persistent fallback store."
+      );
+      return fallbackDb.getUserByEmail(email) || null;
+    }
+  },
+
+  async createUser(userData: Omit<User, "id" | "createdAt">): Promise<User> {
+    try {
+      const createdUser = await prisma.user.create({
+        data: {
+          name: userData.name,
+          email: userData.email.toLowerCase().trim(),
+          passwordHash: userData.passwordHash,
+          avatarUrl: userData.avatarUrl,
+          profile: {
+            create: {
+              college: userData.college || "Unknown College",
+              major: userData.major,
+              bio: userData.bio,
+            },
+          },
+        },
+        include: { profile: true },
+      });
+
+      return {
+        id: createdUser.id,
+        name: createdUser.name,
+        email: createdUser.email,
+        passwordHash: createdUser.passwordHash,
+        avatarUrl: createdUser.avatarUrl || undefined,
+        college: createdUser.profile?.college || undefined,
+        major: createdUser.profile?.major || undefined,
+        bio: createdUser.profile?.bio || undefined,
+        createdAt: createdUser.createdAt,
+      };
+    } catch (error) {
+      console.warn(
+        "[UniConnect DB Warning]: PostgreSQL connection write failed in createUser. Writing to local persistent fallback store."
+      );
+      return fallbackDb.createUser(userData);
+    }
+  },
+
+  async getPosts(): Promise<Post[]> {
+    try {
+      const posts = await prisma.post.findMany({
+        orderBy: { createdAt: "desc" },
+        include: {
+          user: {
+            include: { profile: true },
+          },
+        },
+      });
+
+      return posts.map((post) => ({
+        id: post.id,
+        userId: post.userId,
+        userName: post.user.name,
+        userAvatar: post.user.avatarUrl || undefined,
+        userCollege: post.user.profile?.college || undefined,
+        content: post.content,
+        likes: post.likes,
+        commentsCount: 0,
+        createdAt: post.createdAt,
+      }));
+    } catch (error) {
+      console.warn(
+        "[UniConnect DB Warning]: PostgreSQL connection query failed in getPosts. Returning from local persistent fallback store."
+      );
+      return fallbackDb.getPosts();
+    }
+  },
+
+  async createPost(userId: string, content: string): Promise<Post | null> {
+    try {
+      const post = await prisma.post.create({
+        data: {
+          userId,
+          content,
+        },
+        include: {
+          user: {
+            include: { profile: true },
+          },
+        },
+      });
+
+      return {
+        id: post.id,
+        userId: post.userId,
+        userName: post.user.name,
+        userAvatar: post.user.avatarUrl || undefined,
+        userCollege: post.user.profile?.college || undefined,
+        content: post.content,
+        likes: post.likes,
+        commentsCount: 0,
+        createdAt: post.createdAt,
+      };
+    } catch (error) {
+      console.warn(
+        "[UniConnect DB Warning]: PostgreSQL connection write failed in createPost. Saving to local persistent fallback store."
+      );
+      return fallbackDb.createPost(userId, content);
+    }
+  },
+};
+
+// Deprecated mock export for backwards compatibility matching old files
+export const db = fallbackDb;

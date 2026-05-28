@@ -1,0 +1,61 @@
+{
+  "users": [
+    {
+      "id": "u-1",
+      "name": "Alex Rivera",
+      "email": "alex@university.edu",
+      "passwordHash": "mockpassword",
+      "college": "Tech University",
+      "major": "Computer Science",
+      "bio": "AI enthusiast and web developer. Looking for study partners for Algorithms next semester!",
+      "avatarUrl": "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80",
+      "createdAt": "2026-05-28T06:13:20.142Z"
+    },
+    {
+      "id": "u-2",
+      "name": "Sarah Chen",
+      "email": "sarah@university.edu",
+      "passwordHash": "mockpassword",
+      "college": "Tech University",
+      "major": "Bioengineering",
+      "bio": "President of the BioTech Society. Researching genomic sequence structures.",
+      "avatarUrl": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80",
+      "createdAt": "2026-05-28T06:13:20.145Z"
+    },
+    {
+      "name": "PRINCE SHUKLA",
+      "email": "shuklashivaprasad18@gmail.com",
+      "passwordHash": "pbkdf2_sha256$100000$f6403f495021a2af41d029375e0c07f1$7a2582ab6670181f60537ceb62c9bbc1ef7e73895fabeb02e494bfae0cdd157e",
+      "college": "BBD ITM",
+      "major": "CY",
+      "bio": "Hey there! I am using UniConnect to network and study.",
+      "avatarUrl": "https://images.unsplash.com/photo-1500000000039?w=150&auto=format&fit=crop&q=80",
+      "id": "u-7rv5koqmv",
+      "createdAt": "2026-05-28T06:34:32.650Z"
+    }
+  ],
+  "posts": [
+    {
+      "id": "p-1",
+      "userId": "u-2",
+      "userName": "Sarah Chen",
+      "userAvatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80",
+      "userCollege": "Tech University",
+      "content": "Excited to announce that the BioTech Society is hosting a workshop on DNA sequence alignment this Friday at 4 PM in Lab C! Everyone is welcome, no experience needed.",
+      "likes": 24,
+      "commentsCount": 5,
+      "createdAt": "2026-05-28T04:13:20.145Z"
+    },
+    {
+      "id": "p-2",
+      "userId": "u-1",
+      "userName": "Alex Rivera",
+      "userAvatar": "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80",
+      "userCollege": "Tech University",
+      "content": "Working on a Next.js group project for the software design class. Looking for one more frontend designer to join our squad. Ping me if you're interested!",
+      "likes": 12,
+      "commentsCount": 2,
+      "createdAt": "2026-05-28T01:13:20.145Z"
+    }
+  ]
+}

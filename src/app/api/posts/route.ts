@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { dbService } from "@/lib/db";
 import { verifyToken } from "@/lib/auth";
 
 /**
@@ -7,7 +7,7 @@ import { verifyToken } from "@/lib/auth";
  */
 export async function GET() {
   try {
-    const posts = db.getPosts();
+    const posts = await dbService.getPosts();
     return NextResponse.json({ posts }, { status: 200 });
   } catch (error) {
     console.error("Fetch posts error:", error);
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
     }
 
     // Create the post
-    const post = db.createPost(decoded.userId, content);
+    const post = await dbService.createPost(decoded.userId, content);
     if (!post) {
       return NextResponse.json(
         { error: "User account not found to create post" },

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { dbService } from "@/lib/db";
 import { comparePasswords, signToken } from "@/lib/auth";
 
 export async function POST(request: Request) {
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     }
 
     // Find user
-    const user = db.getUserByEmail(email);
+    const user = await dbService.getUserByEmail(email);
     if (!user) {
       return NextResponse.json(
         { error: "Invalid email or password" },
