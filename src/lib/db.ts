@@ -171,6 +171,18 @@ class FallbackDbStore {
     this.save();
     return newPost;
   }
+
+  likePost(postId: string): Post | null {
+    const post = this.data.posts.find((p) => p.id === postId);
+
+    if (!post) return null;
+
+    post.likes += 1;
+
+    this.save();
+
+    return post;
+  }
 }
 
 const fallbackDb = new FallbackDbStore();
@@ -307,6 +319,41 @@ export const dbService = {
         "[UniConnect DB Warning]: PostgreSQL connection write failed in createPost. Saving to local persistent fallback store."
       );
       return fallbackDb.createPost(userId, content);
+    }
+  },
+
+  async likePost(postId: string): Promise<Post | null> {
+    try {
+      const updatedPost = await prisma.post.update({
+        where: { id: postId },
+        data: {
+          likes: {
+            increment: 1,
+          },
+        },
+        include: {
+          user: {
+            include: { profile: true },
+          },
+        },
+      });
+
+      return {
+        id: updatedPost.id,
+        userId: updatedPost.userId,
+        userName: updatedPost.user.name,
+        userAvatar: updatedPost.user.avatarUrl || undefined,
+        userCollege: updatedPost.user.profile?.college || undefined,
+        content: updatedPost.content,
+        likes: updatedPost.likes,
+        commentsCount: 0,
+        createdAt: updatedPost.createdAt,
+      };
+    } catch (error) {
+      console.warn(
+        "[UniConnect DB Warning]: PostgreSQL connection write failed in likePost. Falling back to local persistent store."
+      );
+      return fallbackDb.likePost(postId);
     }
   },
 };

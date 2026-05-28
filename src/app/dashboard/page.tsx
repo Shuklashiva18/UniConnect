@@ -101,13 +101,26 @@ export default function DashboardPage() {
     }
   };
 
-  const handleLike = (postId: string) => {
-    setPosts(prevPosts => 
-      prevPosts.map(post => 
-        post.id === postId ? { ...post, likes: post.likes + 1 } : post
+   const handleLike = async (postId: string) => {
+  try {
+    // UI instantly update
+    setPosts(prevPosts =>
+      prevPosts.map(post =>
+        post.id === postId
+          ? { ...post, likes: post.likes + 1 }
+          : post
       )
     );
-  };
+
+    // Save in database
+    await fetch(`/api/posts/${postId}/like`, {
+      method: "POST",
+    });
+
+  } catch (error) {
+    console.error("Like error:", error);
+  }
+};
 
   const handleLogout = () => {
     document.cookie = "uniconnect_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";

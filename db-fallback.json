@@ -32,9 +32,53 @@
       "avatarUrl": "https://images.unsplash.com/photo-1500000000039?w=150&auto=format&fit=crop&q=80",
       "id": "u-7rv5koqmv",
       "createdAt": "2026-05-28T06:34:32.650Z"
+    },
+    {
+      "name": "Shiva Prasad Shukla",
+      "email": "shuklashivprasad18@gmail.com",
+      "passwordHash": "pbkdf2_sha256$100000$cc2b9534e427e308e9af9944bd487b07$c6c65ea985bc6bdcef002c0d77e25e4de2c0b2fe475fa5f9fb8a2bf94271601e",
+      "college": "SRMCEM",
+      "major": "IT",
+      "bio": "Hey there! I am using UniConnect to network and study.",
+      "avatarUrl": "https://images.unsplash.com/photo-1500000000047?w=150&auto=format&fit=crop&q=80",
+      "id": "u-peabjmz3q",
+      "createdAt": "2026-05-28T15:24:38.409Z"
+    },
+    {
+      "name": "PRINCE SHUKLA",
+      "email": "shuklaprince18@gmail.com",
+      "passwordHash": "pbkdf2_sha256$100000$4d856f316871874e406ad7a8efad3b3a$eca22b37aa87b7a252905dfb91546ac3c1620e4bd4bbf288b7153c3f65e4fa0f",
+      "college": "SRMCEM",
+      "major": "IT",
+      "bio": "Hey there! I am using UniConnect to network and study.",
+      "avatarUrl": "https://images.unsplash.com/photo-1500000000070?w=150&auto=format&fit=crop&q=80",
+      "id": "u-rweozr0f2",
+      "createdAt": "2026-05-28T15:39:48.302Z"
     }
   ],
   "posts": [
+    {
+      "id": "p-hci7nyv1e",
+      "userId": "u-rweozr0f2",
+      "userName": "PRINCE SHUKLA",
+      "userAvatar": "https://images.unsplash.com/photo-1500000000070?w=150&auto=format&fit=crop&q=80",
+      "userCollege": "SRMCEM",
+      "content": "hey guyys do you have pro subscription for antigravity ??",
+      "likes": 0,
+      "commentsCount": 0,
+      "createdAt": "2026-05-28T15:40:35.025Z"
+    },
+    {
+      "id": "p-ev3nlebjh",
+      "userId": "u-peabjmz3q",
+      "userName": "Shiva Prasad Shukla",
+      "userAvatar": "https://images.unsplash.com/photo-1500000000047?w=150&auto=format&fit=crop&q=80",
+      "userCollege": "SRMCEM",
+      "content": "here at SRMCEM we are enjoying our semester exams",
+      "likes": 0,
+      "commentsCount": 0,
+      "createdAt": "2026-05-28T15:25:34.591Z"
+    },
     {
       "id": "p-1",
       "userId": "u-2",

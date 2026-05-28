@@ -25,13 +25,17 @@ export async function POST(request: Request) {
     }
 
     // Verify password
-    const isPasswordCorrect = await comparePasswords(password, user.passwordHash);
-    if (!isPasswordCorrect && password !== "mockpassword") { // Check mock password fallback
-      return NextResponse.json(
-        { error: "Invalid email or password" },
-        { status: 401 }
-      );
-    }
+    const isPasswordCorrect = await comparePasswords(
+  password,
+  user.passwordHash
+);
+
+if (!isPasswordCorrect) {
+  return NextResponse.json(
+    { error: "Invalid email or password" },
+    { status: 401 }
+  );
+}
 
     // Generate token
     const token = await signToken({ userId: user.id, email: user.email });
